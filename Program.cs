@@ -25,7 +25,7 @@ Special thanks to Pancakes (Dricaster) for key/certificate.
 ===========================================================================
 */
 
-namespace Crystal.DNAS1Server
+namespace Crystal.DNASServer
 {
     using System;
     using System.IO;
@@ -35,8 +35,9 @@ namespace Crystal.DNAS1Server
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
-    using DNAS1Server.DNAS1;
-    using DNAS1Server.Tls;
+    using DNASServer.DNAS.V1;
+    using DNASServer.DNAS.V2;
+    using DNASServer.Tls;
     using Org.BouncyCastle.Tls;
 
     class DnasTcpServer
@@ -47,6 +48,7 @@ namespace Crystal.DNAS1Server
         private const int MaxBodyBytes = 64 * 1024;
 
         private static DNAS1Processor Dnas1 = new();
+        private static DNAS2Processor Dnas2 = new();
         private static readonly LegacyTlsCrypto Crypto = new();
         private static ServerCredentials? Credentials;
         private static string Region = DefaultRegion;
@@ -98,7 +100,7 @@ namespace Crystal.DNAS1Server
             TcpListener server = new TcpListener(bindIp, 443);
             server.Start();
 
-            Console.WriteLine($"DNAS1 started (Region:{Region.ToUpper()}, IP:{bindIp})...");
+            Console.WriteLine($"DNAS started (Region:{Region.ToUpper()}, IP:{bindIp})...");
 
             try
             {
@@ -131,11 +133,21 @@ namespace Crystal.DNAS1Server
                 using (client)
                 using (NetworkStream network = client.GetStream())
                 {
-                    TlsServerProtocol tls = new LegacyTlsServerProtocol(network);
+                    // DNAS v2.5 clients send an SSLv2-style hello, which must be converted for BouncyCastle
+                    LegacyTlsCrypto crypto = Crypto;
+                    Stream input = network;
+                    Sslv2Hello? sslv2Hello = Sslv2Hello.Read(client.Client, network);
+                    if (sslv2Hello != null)
+                    {
+                        crypto = new Sslv2HelloCrypto(sslv2Hello);
+                        input = new PrefixedStream(sslv2Hello.Record, network);
+                    }
+
+                    TlsServerProtocol tls = new LegacyTlsServerProtocol(input, network);
                     try
                     {
                         // Handshake SSL
-                        tls.Accept(new LegacyTlsServer(Crypto, Credentials!));
+                        tls.Accept(new LegacyTlsServer(crypto, Credentials!, sslv2Hello != null));
                         Stream stream = tls.Stream;
 
                         // Process HTTP
@@ -153,6 +165,7 @@ namespace Crystal.DNAS1Server
                             return;
                         }
 
+                        string requestPath = ParsePath(headers);
                         byte[] requestBody = new byte[contentLength];
 
                         if (contentLength > 0)
@@ -167,7 +180,7 @@ namespace Crystal.DNAS1Server
                         }
 
                         // Process DNAS
-                        if (Dnas1.Process(requestBody, out byte[]? response))
+                        if (ProcessPacket(requestPath, requestBody, out byte[]? response))
                         {
                             SendOKResponse(response!, stream);
                             //Console.WriteLine("Sent HTTP/1.0 200 OK and closing.");
@@ -188,6 +201,19 @@ namespace Crystal.DNAS1Server
             {
                 Console.Error.WriteLine($"Connection error: {e}");
             }
+        }
+
+        // The path is /<gateway>/<endpoint>, e.g. /us-gw/v2.5_i-connect. The endpoint gives the DNAS version.
+        private static bool ProcessPacket(string path, byte[] requestBody, out byte[]? response)
+        {
+            string[] parts = path.Split('/');
+            string endpoint = parts[^1];
+            string gateway = parts.Length >= 2 ? parts[^2] : "";
+
+            if (endpoint.StartsWith("v2.", StringComparison.Ordinal))
+                return Dnas2.Process(gateway, requestBody, out response);
+
+            return Dnas1.Process(requestBody, out response);
         }
 
         private static void SendOKResponse(byte[] data, Stream stream)
@@ -235,6 +261,13 @@ namespace Crystal.DNAS1Server
                     return null;
             }
             return headerCollector.ToString();
+        }
+
+        // Returns an empty path if the request line is malformed.
+        private static string ParsePath(string headers)
+        {
+            string[] requestLine = headers.Split("\r\n")[0].Split(' ');
+            return requestLine.Length >= 2 ? requestLine[1].Split('?')[0] : "";
         }
 
         private static int ParseContentLength(string headers)

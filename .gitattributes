@@ -1,0 +1,2 @@
+# The captures are raw packet data, so git must never change their line endings.
+Data/Captures/*/* binary

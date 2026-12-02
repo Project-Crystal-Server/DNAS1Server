@@ -25,7 +25,7 @@ Special thanks to Pancakes (Dricaster) for key/certificate.
 ===========================================================================
 */
 
-namespace Crystal.DNAS1Server.Tls
+namespace Crystal.DNASServer.Tls
 {
     using Org.BouncyCastle.Crypto;
     using Org.BouncyCastle.Tls;
@@ -33,7 +33,8 @@ namespace Crystal.DNAS1Server.Tls
     using Org.BouncyCastle.Tls.Crypto.Impl.BC;
 
     // SSL/TLS policy for one connection: SSL 3.0 up to TLS 1.2 with RSA key exchange and the DNAS certificate.
-    // The PS2 client negotiates SSL 3.0 with RC4; the 3DES/AES entries let current tools connect for testing.
+    // DNAS v1 clients negotiate SSL 3.0 with RC4 and v2.5 clients TLS 1.0 with 3DES; the AES entries let current
+    // tools connect for testing.
     // A new instance is needed for every connection. Every handshake step is logged so a failing console
     // attempt shows exactly where it stopped.
     public class LegacyTlsServer : DefaultTlsServer
@@ -47,11 +48,24 @@ namespace Crystal.DNAS1Server.Tls
             CipherSuite.TLS_RSA_WITH_AES_256_CBC_SHA,
         };
 
-        private readonly ServerCredentials Credentials;
+        // DNAS v2.5 clients send an SSLv2-style hello. 3DES goes first because it is the first suite in their
+        // list that we support.
+        private static readonly int[] Sslv2HelloCipherSuites =
+        {
+            CipherSuite.TLS_RSA_WITH_3DES_EDE_CBC_SHA,
+            CipherSuite.TLS_RSA_WITH_RC4_128_MD5,
+            CipherSuite.TLS_RSA_WITH_RC4_128_SHA,
+            CipherSuite.TLS_RSA_WITH_AES_128_CBC_SHA,
+            CipherSuite.TLS_RSA_WITH_AES_256_CBC_SHA,
+        };
 
-        public LegacyTlsServer(LegacyTlsCrypto crypto, ServerCredentials credentials) : base(crypto)
+        private readonly ServerCredentials Credentials;
+        private readonly bool IsSslv2Hello;
+
+        public LegacyTlsServer(LegacyTlsCrypto crypto, ServerCredentials credentials, bool isSslv2Hello) : base(crypto)
         {
             Credentials = credentials;
+            IsSslv2Hello = isSslv2Hello;
         }
 
         protected override ProtocolVersion[] GetSupportedVersions()
@@ -61,10 +75,10 @@ namespace Crystal.DNAS1Server.Tls
 
         protected override int[] GetSupportedCipherSuites()
         {
-            return TlsUtilities.GetSupportedCipherSuites(Crypto, CipherSuites);
+            return TlsUtilities.GetSupportedCipherSuites(Crypto, IsSslv2Hello ? Sslv2HelloCipherSuites : CipherSuites);
         }
 
-        // Choose in our order (RC4-128 first) rather than the client's, in case it lists export suites first.
+        // Choose in our order rather than the client's, in case it lists export suites first.
         protected override bool PreferLocalCipherSuites()
         {
             return true;

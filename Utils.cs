@@ -25,7 +25,7 @@ Special thanks to Pancakes (Dricaster) for key/certificate.
 ===========================================================================
 */
 
-namespace Crystal.DNAS1Server
+namespace Crystal.DNASServer
 {
     public class Utils
     {

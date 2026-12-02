@@ -1,4 +1,4 @@
-# Running DNAS1Server as a Linux service
+# Running DNASServer as a Linux service
 
 ## Build
 
@@ -6,29 +6,32 @@ Self-contained single file, so the server does not need the .NET runtime install
 Works from Windows or Linux.
 
 ```bash
-dotnet publish DNAS1Server.csproj -c Release -o publish/linux-x64
+dotnet publish DNASServer.csproj -c Release -o publish/linux-x64
 ```
 
-The output is `publish/linux-x64/DNAS1Server` plus the `keys/` folder it reads at startup.
+The output is `publish/linux-x64/DNASServer`, the `keys/` folder it reads at startup and the
+`Data/` folder with the captured DNAS v2 replies.
 
 ## Install
 
-There is one unit per region: `deploy/us.dnas1server.service` and `deploy/jp.dnas1server.service`.
-Copy `publish/linux-x64/DNAS1Server`, `publish/linux-x64/keys/` and the unit(s) you need to the Linux host, then:
+There is one unit per region: `deploy/us.dnasserver.service` and `deploy/jp.dnasserver.service`.
+Copy `publish/linux-x64/DNASServer`, `publish/linux-x64/keys/`, `publish/linux-x64/Data/` and the unit(s) you need to the Linux host, then:
 
 ```bash
 cd <where you copied the files to>
-sudo mkdir -p /opt/dnas1server
-sudo cp DNAS1Server /opt/dnas1server/
-sudo cp -r keys /opt/dnas1server/
-sudo chmod 755 /opt/dnas1server/DNAS1Server /opt/dnas1server/keys
-sudo chmod 644 /opt/dnas1server/keys/*
-sudo cp us.dnas1server.service /etc/systemd/system/
+sudo mkdir -p /opt/dnasserver
+sudo cp DNASServer /opt/dnasserver/
+sudo cp -r keys /opt/dnasserver/
+sudo cp -r Data /opt/dnasserver/
+sudo chmod 755 /opt/dnasserver/DNASServer /opt/dnasserver/keys
+sudo chmod 644 /opt/dnasserver/keys/*
+sudo chmod -R u=rwX,go=rX /opt/dnasserver/Data
+sudo cp us.dnasserver.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now us.dnas1server
+sudo systemctl enable --now us.dnasserver
 ```
 
-Use `jp.dnas1server` instead for the JP region.
+Use `jp.dnasserver` instead for the JP region.
 
 ## Both regions on one host
 
@@ -46,16 +49,16 @@ curl -s http://169.254.169.254/metadata/v1/interfaces/public/0/anchor_ipv4/addre
 Install as above with both units, then:
 
 ```bash
-sudo systemctl enable --now us.dnas1server jp.dnas1server
+sudo systemctl enable --now us.dnasserver jp.dnasserver
 ```
 
 Point the US DNAS hostname at the public IP and the JP DNAS hostname at the Reserved IP.
 
 ## Operate
 
-View Status: `systemctl status us.dnas1server`
-View Log: `journalctl -u us.dnas1server -f`
-Control: `systemctl start/stop/restart us.dnas1server`
+View Status: `systemctl status us.dnasserver`
+View Log: `journalctl -u us.dnasserver -f`
+Control: `systemctl start/stop/restart us.dnasserver`
 
 Replace `us` with `jp` for the JP instance.
 

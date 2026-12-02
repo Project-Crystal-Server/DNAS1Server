@@ -25,7 +25,7 @@ Special thanks to Pancakes (Dricaster) for key/certificate.
 ===========================================================================
 */
 
-namespace Crystal.DNAS1Server.Tls
+namespace Crystal.DNASServer.Tls
 {
     using System;
     using Org.BouncyCastle.Crypto.Engines;

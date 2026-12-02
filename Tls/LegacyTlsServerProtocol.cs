@@ -25,7 +25,7 @@ Special thanks to Pancakes (Dricaster) for key/certificate.
 ===========================================================================
 */
 
-namespace Crystal.DNAS1Server.Tls
+namespace Crystal.DNASServer.Tls
 {
     using System;
     using System.IO;
@@ -37,7 +37,7 @@ namespace Crystal.DNAS1Server.Tls
     // written out as whole records here.
     public class LegacyTlsServerProtocol : TlsServerProtocol
     {
-        public LegacyTlsServerProtocol(Stream stream) : base(stream)
+        public LegacyTlsServerProtocol(Stream input, Stream output) : base(input, output)
         {
         }
 
