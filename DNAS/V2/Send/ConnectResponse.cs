@@ -32,7 +32,6 @@ using Org.BouncyCastle.Crypto.Parameters;
 
 namespace Crystal.DNASServer.DNAS.V2.Send
 {
-    // The encryption steps and fixed key are covered by the MIT licence in Data/Captures/LICENSE.txt.
     public class ConnectResponse
     {
         public readonly byte[] Data;

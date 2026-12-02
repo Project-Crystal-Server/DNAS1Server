@@ -10,8 +10,9 @@
     <OutputPath>$(SolutionDir)\Build\$(Configuration)\</OutputPath>
   </PropertyGroup>
 
-  <!-- dotnet publish produces one self-contained Linux executable; build/run/VS on Windows are unaffected. -->
+  <!-- dotnet publish produces one self-contained Linux executable named dnas; build/run/VS on Windows are unaffected. -->
   <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <AssemblyName>dnas</AssemblyName>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">linux-x64</RuntimeIdentifier>
@@ -29,8 +30,10 @@
     <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
   </ItemGroup>
 
+  <!-- The captured replies go to captures\ beside the executable, where CaptureStore looks for them. -->
   <ItemGroup>
-    <None Update="Data\Captures\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Remove="Data\Captures\**" />
+    <None Include="Data\Captures\**" Link="captures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
 </Project>

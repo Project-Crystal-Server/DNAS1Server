@@ -3,29 +3,36 @@
 ## Build
 
 Self-contained single file, so the server does not need the .NET runtime installed.
-Works from Windows or Linux.
+
+On Windows, run `publish-linux.bat` (or `publish-linux-debug.bat`, which outputs to
+`Build/Publish/linux-x64-debug`). By hand, on Windows or Linux:
 
 ```bash
-dotnet publish DNASServer.csproj -c Release -o publish/linux-x64
+dotnet publish DNASServer.csproj -c Release -o Build/Publish/linux-x64 -p:SolutionDir=.
 ```
 
-The output is `publish/linux-x64/DNASServer`, the `keys/` folder it reads at startup and the
-`Data/` folder with the captured DNAS v2 replies.
+`SolutionDir` keeps the intermediate build in `Build/`; without it, the build step writes to `/Build` at the
+root of the drive.
+
+The output is the `Build/Publish/linux-x64/dnas` executable, the `captures/` folder with the captured DNAS v2
+replies and the `keys/` folder the server reads its certificate and key from. Both folders must sit next to
+`dnas`, and Linux file names are case-sensitive, so keep their names as published. The scripts copy the
+`dnas1.*` files from `KeyCert/` into `keys/`; if you publish by hand, make the folder and copy them yourself.
 
 ## Install
 
 There is one unit per region: `deploy/us.dnasserver.service` and `deploy/jp.dnasserver.service`.
-Copy `publish/linux-x64/DNASServer`, `publish/linux-x64/keys/`, `publish/linux-x64/Data/` and the unit(s) you need to the Linux host, then:
+Copy `Build/Publish/linux-x64/dnas`, `Build/Publish/linux-x64/keys/`, `Build/Publish/linux-x64/captures/` and the unit(s) you need to the Linux host, then:
 
 ```bash
 cd <where you copied the files to>
 sudo mkdir -p /opt/dnasserver
-sudo cp DNASServer /opt/dnasserver/
+sudo cp dnas /opt/dnasserver/
 sudo cp -r keys /opt/dnasserver/
-sudo cp -r Data /opt/dnasserver/
-sudo chmod 755 /opt/dnasserver/DNASServer /opt/dnasserver/keys
+sudo cp -r captures /opt/dnasserver/
+sudo chmod 755 /opt/dnasserver/dnas /opt/dnasserver/keys
 sudo chmod 644 /opt/dnasserver/keys/*
-sudo chmod -R u=rwX,go=rX /opt/dnasserver/Data
+sudo chmod -R u=rwX,go=rX /opt/dnasserver/captures
 sudo cp us.dnasserver.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now us.dnasserver

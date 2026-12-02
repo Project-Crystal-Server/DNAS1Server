@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/opt/dnasserver/DNASServer
+ExecStart=/opt/dnasserver/dnas
 WorkingDirectory=/opt/dnasserver
 Environment=DNAS_REGION=jp
 Environment=DNAS_BIND_IP=

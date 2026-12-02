@@ -27,9 +27,10 @@ Special thanks to Pancakes (Dricaster) for key/certificate.
 
 namespace Crystal.DNASServer.DNAS.V2
 {
-    // Finds captured server replies in Data/Captures/<gateway>/ next to the executable.
+    // Finds captured server replies in captures/<gateway>/ next to the executable.
     // Files are named <key>_<first 4 bytes of the request>, in lowercase hex. They hold the reply body without
     // its header. Connect replies have their session token first, or are just a one-byte status.
+    // Folder and file names must match exactly on Linux, where file names are case-sensitive.
     public static class CaptureStore
     {
         // The second byte of a packet is the operation
@@ -37,7 +38,7 @@ namespace Crystal.DNASServer.DNAS.V2
         private const byte OPERATION_INSTALL = 0x10;
         private const byte OPERATION_NORMAL = 0x18;
 
-        private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "Data", "Captures");
+        private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "captures");
 
         // The gateway comes from the request path, so only these folders can be read.
         private static readonly string[] Gateways = { "us-gw", "eu-gw", "gai-gw" };
